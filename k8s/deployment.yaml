@@ -1,0 +1,24 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: energy-score
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app: energy-score
+  template:
+    metadata:
+      labels:
+        app: energy-score
+    spec:
+      containers:
+        - name: score
+          image: energy-score:local
+          resources:
+            requests:
+              cpu: "4"
+              memory: 8Gi
+            limits:
+              cpu: "4"
+              memory: 8Gi
