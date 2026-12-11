@@ -1,0 +1,28 @@
+# Ночная агрегация: тот же образ, другая команда. Ночной batch — Job, а не всегда включённый деплой.
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: energy-nightly-batch
+spec:
+  backoffLimit: 2
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      labels:
+        app: energy-batch
+    spec:
+      restartPolicy: Never
+      containers:
+        - name: batch
+          image: energy-score:local
+          command: ["python", "batch_job.py"]
+          env:
+            - name: BATCH_ROWS
+              value: "200000"
+          resources:
+            requests:
+              cpu: "1"
+              memory: 512Mi
+            limits:
+              cpu: "2"
+              memory: 1Gi

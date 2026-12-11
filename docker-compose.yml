@@ -1,0 +1,57 @@
+# Стенд: сервис, генератор нагрузки, Prometheus и Grafana. Запуск: docker compose up --build -d
+services:
+  score:
+    build: .
+    image: energy-score:local
+    ports:
+      - "8000:8000"
+    environment:
+      PORT: "8000"
+    cpus: 1.0
+    mem_limit: 256m
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=2)"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  loadgen:
+    image: python:3.12-slim
+    volumes:
+      - ./loadgen:/app:ro
+    command: ["python", "/app/loadgen.py"]
+    environment:
+      TARGET_URL: "http://score:8000"
+      DURATION_SEC: "60"
+      INTERVAL_MS: "20"
+    depends_on:
+      score:
+        condition: service_healthy
+    restart: "no"
+
+  prometheus:
+    image: prom/prometheus:v2.53.0
+    volumes:
+      - ./monitoring/prometheus.yml:/etc/prometheus/prometheus.yml:ro
+      - ./monitoring/alerts.yml:/etc/prometheus/alerts.yml:ro
+    ports:
+      - "9090:9090"
+    cpus: 0.5
+    mem_limit: 256m
+    depends_on:
+      - score
+
+  grafana:
+    image: grafana/grafana:11.1.0
+    environment:
+      GF_AUTH_ANONYMOUS_ENABLED: "true"
+      GF_AUTH_ANONYMOUS_ORG_ROLE: Viewer
+    volumes:
+      - ./monitoring/grafana/provisioning:/etc/grafana/provisioning:ro
+      - ./monitoring/grafana/dashboards:/var/lib/grafana/dashboards:ro
+    ports:
+      - "3001:3000"
+    cpus: 0.5
+    mem_limit: 256m
+    depends_on:
+      - prometheus

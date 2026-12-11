@@ -1,0 +1,26 @@
+{
+  "title": "Energy score",
+  "uid": "energy-score",
+  "schemaVersion": 39,
+  "time": {"from": "now-15m", "to": "now"},
+  "panels": [
+    {
+      "type": "timeseries",
+      "title": "Запросов/с",
+      "gridPos": {"x": 0, "y": 0, "w": 8, "h": 8},
+      "targets": [{"expr": "sum(rate(score_requests_total{code=\"200\"}[1m]))", "refId": "A", "datasource": {"type": "prometheus", "uid": "prom"}}]
+    },
+    {
+      "type": "timeseries",
+      "title": "p95 задержки",
+      "gridPos": {"x": 8, "y": 0, "w": 8, "h": 8},
+      "targets": [{"expr": "histogram_quantile(0.95, sum(rate(score_latency_seconds_bucket[1m])) by (le))", "refId": "A", "datasource": {"type": "prometheus", "uid": "prom"}}]
+    },
+    {
+      "type": "timeseries",
+      "title": "Доля ошибок",
+      "gridPos": {"x": 16, "y": 0, "w": 8, "h": 8},
+      "targets": [{"expr": "sum(rate(score_requests_total{code!=\"200\"}[1m])) / sum(rate(score_requests_total[1m]))", "refId": "A", "datasource": {"type": "prometheus", "uid": "prom"}}]
+    }
+  ]
+}

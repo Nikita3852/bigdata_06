@@ -1,10 +1,25 @@
-groups:
-  - name: energy-score
-    rules:
-      - alert: ScoreLatencyHigh
-        expr: histogram_quantile(0.95, rate(score_latency_seconds_bucket[5m])) > 0.2
-        for: 10m
-        labels:
-          severity: warning
-        annotations:
-          summary: p95 оценки выше 200 мс
+# PrometheusRule для кластера (kube-prometheus-stack). Для compose-стенда те же правила в monitoring/alerts.yml.
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: energy-score
+  labels:
+    release: kube-prometheus-stack
+spec:
+  groups:
+    - name: energy-score
+      rules:
+        - alert: ScoreLatencyHigh
+          expr: histogram_quantile(0.95, sum(rate(score_latency_seconds_bucket[5m])) by (le)) > 0.2
+          for: 2m
+          labels:
+            severity: warning
+          annotations:
+            summary: p95 оценки выше 200 мс
+        - alert: ScoreErrorRateHigh
+          expr: sum(rate(score_requests_total{code!="200"}[5m])) / sum(rate(score_requests_total[5m])) > 0.05
+          for: 2m
+          labels:
+            severity: critical
+          annotations:
+            summary: больше 5% ошибок на /score
