@@ -1,0 +1,38 @@
+name: ci
+on: [push, pull_request]
+
+jobs:
+  tests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install -r requirements.txt
+      - run: python tests/check_requirements.py
+
+  manifests:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: kubeconform
+        run: |
+          curl -sSLo kubeconform.tar.gz https://github.com/yannh/kubeconform/releases/download/v0.6.7/kubeconform-linux-amd64.tar.gz
+          tar xzf kubeconform.tar.gz
+          ./kubeconform -strict -ignore-missing-schemas -summary k8s/
+      - name: yaml parse
+        run: |
+          python - <<'EOF'
+          import glob, yaml
+          for path in glob.glob("**/*.y*ml", recursive=True):
+              with open(path, encoding="utf-8") as f:
+                  list(yaml.safe_load_all(f))
+              print("yaml ok:", path)
+          EOF
+
+  image:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: docker build -t energy-score:ci .
